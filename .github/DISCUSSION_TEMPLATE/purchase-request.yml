@@ -1,0 +1,40 @@
+title: "[구매신청] "
+labels: ["purchase-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        도서 구매를 신청합니다. 아래 정보를 입력해주세요.
+  - type: input
+    id: book-title
+    attributes:
+      label: 도서명
+      placeholder: "예: 클린 코드"
+    validations:
+      required: true
+  - type: input
+    id: book-author
+    attributes:
+      label: 저자
+      placeholder: "예: 로버트 C. 마틴"
+    validations:
+      required: true
+  - type: input
+    id: book-isbn
+    attributes:
+      label: ISBN (선택)
+      description: "ISBN-13 형식으로 입력해주세요"
+      placeholder: "예: 9788966260959"
+  - type: input
+    id: book-price
+    attributes:
+      label: 예상 가격 (선택)
+      placeholder: "예: 33,000원"
+  - type: textarea
+    id: reason
+    attributes:
+      label: 구매 사유
+      description: "이 도서가 필요한 이유를 적어주세요"
+      placeholder: "업무/학습에 필요한 이유를 간략히 작성해주세요"
+    validations:
+      required: true

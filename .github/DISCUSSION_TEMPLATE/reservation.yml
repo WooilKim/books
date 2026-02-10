@@ -1,0 +1,22 @@
+title: "[예약] "
+labels: ["reservation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        현재 대여 중인 도서에 대해 예약을 신청합니다.
+        예약은 최대 3순위까지 가능합니다.
+        도서 ID는 [도서 카탈로그](https://YOUR_USERNAME.github.io/books/)에서 확인할 수 있습니다.
+  - type: input
+    id: book-id
+    attributes:
+      label: 도서 ID
+      description: "예약하려는 도서의 ID를 입력해주세요"
+      placeholder: "예: book-001"
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: 비고 (선택)
+      description: "추가 요청사항이 있으면 적어주세요"

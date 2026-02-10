@@ -1,0 +1,121 @@
+name: Check Overdue Rentals
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  discussions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find overdue books
+        id: overdue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const books = JSON.parse(fs.readFileSync('data/books.json', 'utf8'));
+            const rentals = JSON.parse(fs.readFileSync('data/rentals.json', 'utf8'));
+            const now = new Date();
+            const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000;
+            const overdue = [];
+
+            for (const book of books) {
+              if (book.status !== 'rented' || !book.rentedAt) continue;
+              const elapsed = now - new Date(book.rentedAt);
+              if (elapsed < TWO_WEEKS) continue;
+
+              const rental = rentals.find(
+                r => r.bookId === book.id && r.borrower === book.currentHolder && !r.returnedAt
+              );
+
+              overdue.push({
+                id: book.id,
+                title: book.title,
+                holder: book.currentHolder,
+                rentedAt: book.rentedAt,
+                days: Math.floor(elapsed / (24 * 60 * 60 * 1000)),
+                discussionNumber: rental ? rental.discussionNumber : null
+              });
+            }
+
+            core.setOutput('count', String(overdue.length));
+            core.setOutput('list', JSON.stringify(overdue));
+
+            if (overdue.length > 0) {
+              let table = '| 도서 | 대여자 | 대여일 | 경과일 |\n|---|---|---|---|\n';
+              for (const o of overdue) {
+                table += `| ${o.title} | @${o.holder} | ${o.rentedAt.split('T')[0]} | ${o.days}일 |\n`;
+              }
+              core.setOutput('table', table);
+            }
+
+      - name: Send overdue email
+        if: steps.overdue.outputs.count != '0'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: "[도서관리] 대여 기간 2주 경과 도서 ${{ steps.overdue.outputs.count }}건"
+          to: ${{ secrets.ADMIN_EMAIL }}
+          from: ${{ secrets.MAIL_USERNAME }}
+          html_body: |
+            <h2>대여 기간 2주 경과 도서 목록</h2>
+            <p>아래 도서의 대여 기간이 2주를 경과했습니다.</p>
+            ${{ steps.overdue.outputs.table }}
+            <p>해당 대여자에게 반납을 안내해주세요.</p>
+
+      - name: Notify overdue users via discussion comment
+        if: steps.overdue.outputs.count != '0'
+        uses: actions/github-script@v7
+        env:
+          OVERDUE_LIST: ${{ steps.overdue.outputs.list }}
+        with:
+          script: |
+            const overdue = JSON.parse(process.env.OVERDUE_LIST);
+
+            for (const item of overdue) {
+              if (!item.discussionNumber) continue;
+
+              try {
+                const result = await github.graphql(`
+                  query($owner: String!, $name: String!, $number: Int!) {
+                    repository(owner: $owner, name: $name) {
+                      discussion(number: $number) { id }
+                    }
+                  }
+                `, {
+                  owner: context.repo.owner,
+                  name: context.repo.repo,
+                  number: item.discussionNumber
+                });
+
+                const discussionId = result.repository.discussion.id;
+
+                await github.graphql(`
+                  mutation($id: ID!, $body: String!) {
+                    addDiscussionComment(input: {discussionId: $id, body: $body}) {
+                      comment { id }
+                    }
+                  }
+                `, {
+                  id: discussionId,
+                  body:
+                    `⏰ **대여 기간 경과 알림**\n\n` +
+                    `@${item.holder}님, "${item.title}" 대여일로부터 **${item.days}일**이 경과했습니다.\n` +
+                    `반납을 부탁드립니다.`
+                });
+              } catch (err) {
+                core.warning(`Discussion #${item.discussionNumber} comment failed: ${err.message}`);
+              }
+            }

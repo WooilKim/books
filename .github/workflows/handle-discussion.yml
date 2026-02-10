@@ -48,9 +48,20 @@ jobs:
             }
 
             if (category === 'purchase-request') {
+              const libraryCheckResult = parseField(body, '정보자료실 검색 결과');
+              if (libraryCheckResult && libraryCheckResult.includes('비치되어 있음')) {
+                await addComment(
+                  `❌ **구매 신청이 반려되었습니다.**\n\n` +
+                  `정보자료실에 이미 비치되어 있는 도서는 구매 신청이 불가합니다.\n` +
+                  `정보자료실을 이용해주세요.`
+                );
+                return;
+              }
+
               const requests = JSON.parse(fs.readFileSync('data/purchase-requests.json', 'utf8'));
               const newId = 'pr-' + String(requests.length + 1).padStart(3, '0');
               const title = parseField(body, '도서명');
+              const libraryCheckUrl = parseField(body, '정보자료실 비치 여부 확인');
               requests.push({
                 id: newId,
                 title: title,
@@ -58,6 +69,7 @@ jobs:
                 isbn: parseField(body, 'ISBN (선택)'),
                 price: parseField(body, '예상 가격 (선택)'),
                 reason: parseField(body, '구매 사유'),
+                libraryCheckUrl: libraryCheckUrl,
                 requestedBy: author,
                 requestedAt: new Date().toISOString(),
                 status: 'pending',
@@ -68,7 +80,8 @@ jobs:
                 `✅ **구매 신청이 접수되었습니다.**\n\n` +
                 `- 신청 ID: \`${newId}\`\n` +
                 `- 도서명: ${title}\n` +
-                `- 신청자: @${author}\n\n` +
+                `- 신청자: @${author}\n` +
+                `- 정보자료실 확인: 비치되어 있지 않음 ✔️\n\n` +
                 `관리자 검토 후 결과를 안내드리겠습니다.`
               );
               return;

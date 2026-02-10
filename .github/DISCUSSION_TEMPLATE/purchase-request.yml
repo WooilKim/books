@@ -5,6 +5,26 @@ body:
     attributes:
       value: |
         도서 구매를 신청합니다. 아래 정보를 입력해주세요.
+
+        **구매 신청 전 정보자료실에 해당 도서가 비치되어 있는지 반드시 확인해주세요.**
+  - type: input
+    id: library-check-url
+    attributes:
+      label: 정보자료실 비치 여부 확인
+      description: "아래 링크에서 도서를 검색한 후, 검색 결과 URL을 붙여넣어주세요. 비치되어 있지 않음을 확인해야 구매 신청이 가능합니다."
+      placeholder: "예: https://library.example.com/search?q=클린코드"
+    validations:
+      required: true
+  - type: dropdown
+    id: library-check-result
+    attributes:
+      label: 정보자료실 검색 결과
+      description: "정보자료실에서 해당 도서를 검색한 결과를 선택해주세요"
+      options:
+        - 비치되어 있지 않음
+        - 비치되어 있음 (구매 불가)
+    validations:
+      required: true
   - type: input
     id: book-title
     attributes:

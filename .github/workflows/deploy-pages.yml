@@ -28,9 +28,30 @@ jobs:
           cp data/reservations.json docs/reservations.json
 
       - name: Deploy to gh-pages branch
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs
-          publish_branch: gh-pages
-          commit_message: "Deploy book catalog [skip ci]"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          DEPLOY_DIR=$(mktemp -d)
+          cp -r docs/* "$DEPLOY_DIR/"
+
+          git fetch origin gh-pages:gh-pages 2>/dev/null || true
+
+          if git show-ref --verify --quiet refs/heads/gh-pages; then
+            git checkout gh-pages
+          else
+            git checkout --orphan gh-pages
+            git rm -rf .
+          fi
+
+          find . -maxdepth 1 ! -name '.git' ! -name '.' -exec rm -rf {} +
+          cp -r "$DEPLOY_DIR"/* .
+          rm -rf "$DEPLOY_DIR"
+
+          git add -A
+          if git diff --staged --quiet; then
+            echo "No changes to deploy"
+          else
+            git commit -m "Deploy book catalog [skip ci]"
+            git push origin gh-pages
+          fi

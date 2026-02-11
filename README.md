@@ -47,7 +47,7 @@ books/
    - `purchase-request` (구매 신청)
    - `rental` (대여/반납)
    - `reservation` (예약)
-3. **Pages 활성화**: Settings → Pages → Source: "GitHub Actions"
+3. **Pages 활성화**: Settings → Pages → Source: "Deploy from a branch" → Branch: `gh-pages` / `/ (root)`
 4. **Actions 권한**: Settings → Actions → General → Workflow permissions → "Read and write permissions" 선택
 
 ### 2. Repository Secrets
